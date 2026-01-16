@@ -1,0 +1,374 @@
+{
+  "name": "Feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ce86e10e-c217-4ee0-a5d1-2bfbc4c72b75",
+              "leftValue": "={{ $json[\"sentiment\"] }}",
+              "rightValue": "Positive",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        1328
+      ],
+      "id": "acebf81f-335d-4fdb-ac14-089ccaa5826b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "prompt": "=Analyze the following customer feedback and return a JSON summary.\n\nName: {{ $json[\"Name\"] }}\nEmail: {{ $json[\"How do we get in touch with you?\"] }}\nFeedback: {{ $json[\"Your feedback\"] }}\n\nReturn only valid JSON with this exact structure (no extra text, no markdown, no explanations):\n\n{\n  \"name\": \"Customer's name\",\n  \"email\": \"Customer's email address\",\n  \"feedback\": \"Exact feedback text from the user\",\n  \"sentiment\": \"Positive | Neutral | Negative\",\n  \"emotion\": \"Joy | Anger | Sadness | Fear | Surprise | Trust | Disgust\",\n  \"confidence\": number between 0 and 1,\n  \"summary\": \"One-line explanation of the sentiment.\"\n}",
+        "simplifyOutput": false,
+        "options": {
+          "maxTokens": 256
+        },
+        "requestOptions": {}
+      },
+      "id": "d5c31017-9a94-4c8e-91dd-dd3cbfa970bb",
+      "name": "Feedback Classifier",
+      "type": "n8n-nodes-base.openAi",
+      "position": [
+        880,
+        1328
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "openAiApi": {
+          "id": "Wyqxo4SJTZU3nUnF",
+          "name": "OpenAi account"
+        }
+      },
+      "notes": "This openAi node performs automated tasks as part of the workflow."
+    },
+    {
+      "parameters": {
+        "jsCode": "// 🧠 Step 1: Extract text from OpenAI completion\nconst text = $json?.choices?.[0]?.text || \"{}\";\nlet cleanedText = text.trim();\n\n// 🧹 Step 2: Remove unnecessary whitespace/newlines\ncleanedText = cleanedText.replace(/^[\\s\\n]+|[\\s\\n]+$/g, \"\");\n\n// Some completions include extra newlines or text before JSON\nif (!cleanedText.startsWith(\"{\")) {\n  const braceIndex = cleanedText.indexOf(\"{\");\n  if (braceIndex !== -1) {\n    cleanedText = cleanedText.slice(braceIndex);\n  }\n}\n\n// 🧩 Step 3: Try to parse the JSON safely\nlet parsed;\ntry {\n  parsed = JSON.parse(cleanedText);\n} catch (e) {\n  parsed = {\n    sentiment: \"Unknown\",\n    emotion: \"Unknown\",\n    confidence: 0,\n    summary: \"Could not parse JSON output.\"\n  };\n}\n\n// Convert confidence string to number if needed\nif (typeof parsed.confidence === \"string\") {\n  parsed.confidence = Number(parsed.confidence);\n}\n\n// 🧾 Step 4: Get form data (from Form Trigger input)\nlet formData = {};\ntry {\n  // Form Trigger connected to input 1\n  formData = $items(0, 0)?.json || {};\n} catch (e) {\n  formData = {};\n}\n\n// 🧷 Step 5: Extract relevant fields from the form\nconst name = formData[\"Name\"] || \"Unknown\";\nconst feedback = formData[\"Your feedback\"] || \"Not provided\";\nconst contact = formData[\"How do we get in touch with you?\"] || \"Not provided\";\n\n// 🧠 Step 6: Return merged result\nreturn [\n  {\n    json: {\n      name: parsed.name,\n      feedback: parsed.feedback,\n      email: parsed.email,\n      sentiment: parsed.sentiment,\n      emotion: parsed.emotion,\n      confidence: parsed.confidence,\n      summary: parsed.summary\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1328
+      ],
+      "id": "e0b4cbdf-6a26-4da2-94cc-88a31bb0ccf2",
+      "name": "Code beautifier"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "16rqdikyx3kSsQm2Zyc-O-yMGBSzvkTqS1bCdG-IGvfk",
+          "mode": "list",
+          "cachedResultName": "Customer Feedback",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/16rqdikyx3kSsQm2Zyc-O-yMGBSzvkTqS1bCdG-IGvfk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/16rqdikyx3kSsQm2Zyc-O-yMGBSzvkTqS1bCdG-IGvfk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "contact": "={{ $json.email }}",
+            "sentiment": "={{ $json.sentiment }}",
+            "emotion": "={{ $json.emotion }}",
+            "confidence": "={{ $json.confidence }}",
+            "summary": "={{ $json.summary }}",
+            "feedback": "={{ $json.feedback }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "feedback",
+              "displayName": "feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "contact",
+              "displayName": "contact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "emotion",
+              "displayName": "emotion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ccdf8916-8989-46d0-af33-40bfecf79c03",
+      "name": "Feedback storation",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1360,
+        1328
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "dp7VHi40h4W6BOiD",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "This googleSheets node performs automated tasks as part of the workflow."
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json[\"contact\"] }}",
+        "subject": "=Thank you for your feedback, {{ $json[\"name\"] }}!",
+        "message": "=Hi {{ $json[\"name\"] }},  Thank you so much for your positive feedback! We're really glad you enjoyed our service.  Your encouragement keeps us motivated to keep improving.  Warm regards,   The Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1776,
+        1264
+      ],
+      "id": "0050bfdf-882c-4bc2-b8a9-2f10889603d3",
+      "name": "Thank You Email",
+      "webhookId": "b0dd1592-1e9c-4d01-b6b9-06d2f79e7c07",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "C5kr5oxm6qPh2REz",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json[\"contact\"] }}",
+        "subject": "=We’re sorry to hear about your experience, {{ $json[\"name\"] }}",
+        "message": "=Hi {{ $json[\"name\"] }},  We’re sorry to hear about the issues you experienced: \"{{ $json[\"feedback\"] }}\"  Your feedback helps us understand where we can improve. Our team is already reviewing this and will work to fix it right away. Thank you for letting us know — we truly value your honesty and patience.  Sincerely,   The Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1776,
+        1424
+      ],
+      "id": "3052a1a2-f2f4-43a8-9f1d-f6324c44cb48",
+      "name": "Apology Email",
+      "webhookId": "02d6c930-5588-4150-8ddd-be2f659e1dc5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "C5kr5oxm6qPh2REz",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Customer Feedback",
+        "formDescription": "Please give feedback about our company or products.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "Your Name Here",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "placeholder": "Your Email Here",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What is your feedback about?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Product"
+                  },
+                  {
+                    "option": "Service"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Feedback",
+              "placeholder": "What is your feedback about?",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        1328
+      ],
+      "id": "19794a83-4e53-48a3-ba89-dee9793efd5d",
+      "name": "On form submission",
+      "webhookId": "01b99cb0-ecab-4173-a86c-9da351a59457"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Thank You Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apology Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Classifier": {
+      "main": [
+        [
+          {
+            "node": "Code beautifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code beautifier": {
+      "main": [
+        [
+          {
+            "node": "Feedback storation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback storation": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Feedback Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "649a79ee-7b67-4d35-98f4-8e319e5d64c5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a406c7a8b77247a125da99fc20543e0e2681727b9981d082565c77f3e352017"
+  },
+  "id": "hLEiMNEvQuycHwNI",
+  "tags": []
+}

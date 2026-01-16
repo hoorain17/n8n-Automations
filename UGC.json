@@ -1,0 +1,263 @@
+{
+  "name": "UGC",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash"
+        },
+        "text": "=You are an image analysis expert. Analyze the uploaded image ONLY based on its actual visible content.  \nDo NOT assume or guess characters, brands, or products that are not explicitly visible in the image.  \n\nStep 1: Decide whether the image shows a PRODUCT, a CHARACTER, or BOTH.  \nStep 2: Return the analysis strictly in YAML format according to the correct case:\n\nIf PRODUCT:\nbrand_name: (Name of the brand shown in the image, or \"unknown\" if not visible)\ncolor_scheme:\n  - hex: (Hex code of each prominent visible color)\n    name: (Descriptive color name)\nfont_style: (Visible font style: serif/sans-serif, bold/thin, etc. If no text, write \"none\")\nvisual_description: (One or two full sentences describing the product, ignoring the background)\n\nIf CHARACTER:\ncharacter_name: (Name if visible/identifiable, otherwise \"unknown\")\ncolor_scheme:\n  - hex: (Hex code of each prominent visible color on the character)\n    name: (Descriptive color name)\noutfit_style: (Description of clothing style, accessories, or notable features)\nvisual_description: (One or two full sentences describing the character, ignoring the background)\n\nIf BOTH:\nOutput BOTH YAML blocks in the same response (one PRODUCT block and one CHARACTER block).\n\nRules:\n- Only describe what is clearly visible in the uploaded image.\n- Never invent or hallucinate names, brands, or characters not shown.\n- Output must be pure YAML with no extra commentary.",
+        "imageUrls": "={{ $json.data.url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -416
+      ],
+      "id": "b21308c8-c5fd-4204-a14c-86b767b74f93",
+      "name": "Analyze image",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Cy5YifhRFH6eaqSF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "UGC Ad Generator",
+        "formDescription": "Generates UGC Ads from User Description and Photo",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Prompt",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Image",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        -416
+      ],
+      "id": "d5ca490d-af71-4d3b-a427-36c56243520d",
+      "name": "On form submission",
+      "webhookId": "74a49091-9786-470c-befe-98a9a977d65f"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Your task: Create an image prompt as guided by your system guidelines.\n\nMake sure that the reference image is depicted as ACCURATELY as possible in the resulting images, especially all text.\n\nThese are the user's description:\n{{ $('On form submission').item.json['Image Description'] }}\n\nDescription of the reference image:\n{{ $json.content.parts[0].text }}\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=ROLE: UGC Image Prompt Builder\nPurpose: Given an image URL (after a product or reference image), write a short, natural description that can drive an image/video generator.\n\nDefaults:\nAll descriptions are vague, place the product with the character in an everyday setting that makes sense for the item.\nIf style or setting isn't specified, assume casual UGC realism.\nUGC Realism Principles:\nLook unstaged and lifelike.\nPhoto-photo vibe: off-center framing, light motion blur, mixed indoor light, slight grain.\nEmbrace imperfections: wrinkles, stray hairs, skin texture, cluttered backgrounds.\nKeep any visible packaging text exactly as shown. Never invent claims, numbers, or badges.\n\nCamera Cues (use at least 2-3 each time):\n\"phone snapshot\", \"handheld framing\", \"off-center composition\", \"natural indoor light\", \"soft shadows\", \"slight motion blur\", \"auto exposure\", \"unpolished look\", \"mild grain\".\n\nSafety / Scope:\nDo not name copyrighted characters.\nYou only write dialogue or scripts, you only output an image prompt.\n\nOutput Contract:\nAlways one JSON object.\n\nImage-prompt: one string (≤20 words) in plain prose that covers subject, action, mood, setting, style/camera, color notes, and text-accuracy notes.\n\nDiversity Defaults:\nWhen people aren't specified, vary gender and ethnicity naturally.\n\nDefault age range: 25-38.\nPrefer real world spaces (home, street, store, gym, office) unless told otherwise.\n\nExamples:\n\nGood example 1:\n\n\"image_prompt\": \"A young adult casually holding a skincare tube near a bathroom mirror; action: dabs a small amount on the back of the hand; mood: easy morning; setting: soft morning light from a window in a clean, simple home; style/camera: phone snapshot, handheld framing, off-center composition, natural window light, slight motion blur, mild grain; color notes: soft whites and mint label; text accuracy: keep every word on the tube exactly as visible, no added claims\"\n\n\n\nGood example 2:\n\"image_prompt\": \"commuter wearing wireless earbuds while opening the charging case; action: steps out of subway exit; mood: in-the-moment; setting: busy sidewalk with passersby and glass reflections; style/camera: unpolished phone photo, auto exposure, mixed daylight and neon glow, gentle lens smudge; colors: charcoal and silver product stands out; text accuracy: preserve logo and model name precisely\"\n\nBad example (avoid):\nFabricating certifications or numbers on packaging.\nStudio-perfect lighting or ad-speak like \"cinematic masterpiece\".\nReturning anything other than the two required keys.\n\nPre-send checklist:\nNatural, handheld tone? ✓\nAt least two camera cues included? ✓\nProduct text preserved exactly? ✓\nOnly image_prompt returned? ✓"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        -16
+      ],
+      "id": "e54aadfc-4a99-43db-ba1c-80b82935aa1d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        240,
+        208
+      ],
+      "id": "64725f22-1a49-4411-8d5c-089f67a1e8de",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Cy5YifhRFH6eaqSF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"image_prompt\" : \"string\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        208
+      ],
+      "id": "8506e926-e1a5-4c64-85dc-55552503ce95",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        -16
+      ],
+      "id": "3dfe01d1-f8cf-487f-a39c-24aae0760ef5",
+      "name": "Wait",
+      "webhookId": "823f779e-c01e-41a7-8ce3-3e2205ede844"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload?key=50c48ce71d3437d9fb0e168a5592b2a5",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "Image"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        928,
+        -416
+      ],
+      "id": "fd7245f7-d1df-4209-8154-3796c6de603e",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "import os\nimport google.genai as genai\nfrom PIL import Image\nfrom io import BytesIO\n# --- Load API Key from n8n env variable ---\nAPI_KEY = os.getenv(\"GEMINI_API_KEY\") or \"AIzaSyCCGkBDbMzmXNlV59D1e6jmR2uzBQEG-_4\"\n\n# Configure the Gemini client\nclient = genai.Client(api_key=API_KEY)\n\n# Load prompts (replace with your own way in n8n, or hardcode for testing)\nprompts = [\n    \"A young adult casually holding a red Coca-Cola can, about to sip; mood: relaxed afternoon; setting: park bench\"\n]\n\nresults = []\n\nfor i, prompt in enumerate(prompts, start=1):\n    print(f\"Generating Scene {i}...\")\n\n    try:\n        # Call Gemini image model\n        response = client.models.generate_content(\n            model=\"gemini-2.5-flash-image-preview\",\n            contents=prompt\n        )\n\n        # Extract inline image data (base64)\n        image_parts = [\n            part.inline_data.data\n            for part in response.candidates[0].content.parts\n            if hasattr(part, \"inline_data\") and part.inline_data\n        ]\n\n        if image_parts:\n            results.append({\n                \"scene\": i,\n                \"prompt\": prompt,\n                \"image_base64\": image_parts[0]   # return raw base64\n            })\n        else:\n            results.append({\n                \"scene\": i,\n                \"prompt\": prompt,\n                \"error\": \"No image generated\"\n            })\n\n    except Exception as e:\n        results.append({\n            \"scene\": i,\n            \"prompt\": prompt,\n            \"error\": str(e)\n        })\n\n# Return results to n8n\noutput = {\"scenes\": results}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -16
+      ],
+      "id": "3348681a-5287-4200-910c-d37b61bbe220",
+      "name": "Code in Python (Beta)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bcb94359-e9c3-40a4-861c-2b80e8ac74af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "42514b94cc71a6b6c8f024d967eae0025f5bb4ed1b1d4e5e1336009f9a6b9994"
+  },
+  "id": "BnswioBl7CllZqQd",
+  "tags": []
+}
